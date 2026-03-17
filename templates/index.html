@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signal-to-Growth — GTM Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <style>
+        /* HTMX swap animations */
+        .lead-card {
+            transition: all 0.3s ease;
+        }
+        .htmx-swapping {
+            opacity: 0;
+            transform: scale(0.95);
+            transition: all 0.2s ease;
+        }
+        .htmx-added {
+            opacity: 0;
+        }
+        .htmx-added.lead-card {
+            animation: fadeIn 0.3s ease forwards;
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        /* Toast notification */
+        .toast {
+            animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-1rem); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateY(-1rem); }
+        }
+    </style>
+</head>
+<body class="h-full">
+    <div class="min-h-full">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-200 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex items-center gap-3">
+                        <h1 class="text-xl font-bold text-gray-900">📡 Signal-to-Growth</h1>
+                        <span class="text-sm text-gray-500">GTM Intelligence Platform</span>
+                    </div>
+                    <div class="text-sm text-gray-400">
+                        TextMe LLC — Internal Tool
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main content -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+            <!-- Stats bar -->
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+                <div class="bg-white rounded-lg border border-gray-200 p-4 text-center">
+                    <div class="text-2xl font-bold text-gray-900">{{ total }}</div>
+                    <div class="text-xs text-gray-500 uppercase tracking-wide">Total</div>
+                </div>
+                <div class="bg-white rounded-lg border border-blue-200 p-4 text-center">
+                    <div class="text-2xl font-bold text-blue-600">{{ counts.get('PENDING', 0) }}</div>
+                    <div class="text-xs text-blue-500 uppercase tracking-wide">Pending</div>
+                </div>
+                <div class="bg-white rounded-lg border border-green-200 p-4 text-center">
+                    <div class="text-2xl font-bold text-green-600">{{ counts.get('APPROVED', 0) }}</div>
+                    <div class="text-xs text-green-500 uppercase tracking-wide">Approved</div>
+                </div>
+                <div class="bg-white rounded-lg border border-purple-200 p-4 text-center">
+                    <div class="text-2xl font-bold text-purple-600">{{ counts.get('POSTED', 0) }}</div>
+                    <div class="text-xs text-purple-500 uppercase tracking-wide">Posted</div>
+                </div>
+                <div class="bg-white rounded-lg border border-gray-200 p-4 text-center">
+                    <div class="text-2xl font-bold text-gray-400">{{ counts.get('REJECTED', 0) }}</div>
+                    <div class="text-xs text-gray-400 uppercase tracking-wide">Rejected</div>
+                </div>
+            </div>
+
+            <!-- Filter tabs -->
+            <div class="flex gap-2 mb-6 flex-wrap">
+                <a href="/"
+                   class="px-4 py-2 rounded-lg text-sm font-medium transition-colors
+                          {% if not active_filter %}bg-gray-900 text-white{% else %}bg-white text-gray-700 border border-gray-300 hover:bg-gray-50{% endif %}">
+                    All
+                </a>
+                {% for s in ['PENDING', 'APPROVED', 'REJECTED', 'POSTED'] %}
+                <a href="/?status={{ s }}"
+                   class="px-4 py-2 rounded-lg text-sm font-medium transition-colors
+                          {% if active_filter == s %}bg-gray-900 text-white{% else %}bg-white text-gray-700 border border-gray-300 hover:bg-gray-50{% endif %}">
+                    {{ s|title }}
+                </a>
+                {% endfor %}
+            </div>
+
+            <!-- Lead list -->
+            <div id="lead-list" class="space-y-4">
+                {% if leads %}
+                    {% for lead in leads %}
+                        {% include "partials/lead_card.html" %}
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-16">
+                        <div class="text-4xl mb-4">📭</div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-1">No leads found</h3>
+                        <p class="text-gray-500 text-sm">
+                            {% if active_filter %}
+                                No {{ active_filter|lower }} leads. Try a different filter or run the engine.
+                            {% else %}
+                                Run <code class="bg-gray-100 px-1.5 py-0.5 rounded text-xs">python engine.py</code> to scan Reddit for leads.
+                            {% endif %}
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs text-gray-400">
+            Signal-to-Growth v0.1 · Internal use only
+        </footer>
+    </div>
+</body>
+</html>

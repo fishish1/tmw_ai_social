@@ -1,0 +1,137 @@
+<!-- partials/lead_card.html — a single lead card, used for both full-page and HTMX swaps -->
+<div class="lead-card bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden"
+     id="lead-{{ lead.reddit_id }}">
+
+    {% if flash is defined and flash %}
+    <div class="toast bg-green-50 border-b border-green-200 px-4 py-2 text-sm text-green-700">
+        {{ flash }}
+    </div>
+    {% endif %}
+
+    <div class="p-5">
+        <!-- Top row: badges -->
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+            <!-- Subreddit -->
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                r/{{ lead.subreddit }}
+            </span>
+
+            <!-- Intent category -->
+            {% set intent_colors = {
+                'HIGH_INTENT': 'bg-red-100 text-red-800',
+                'PAIN_POINT': 'bg-amber-100 text-amber-800',
+                'GENERAL': 'bg-slate-100 text-slate-600'
+            } %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ intent_colors.get(lead.intent_category.value if lead.intent_category.value is defined else lead.intent_category, 'bg-slate-100 text-slate-600') }}">
+                {{ (lead.intent_category.value if lead.intent_category.value is defined else lead.intent_category)|replace('_', ' ')|title }}
+            </span>
+
+            <!-- Relevance score -->
+            {% set score = lead.relevance_score %}
+            {% if score >= 7 %}
+                {% set score_classes = 'bg-green-100 text-green-800' %}
+            {% elif score >= 4 %}
+                {% set score_classes = 'bg-yellow-100 text-yellow-800' %}
+            {% else %}
+                {% set score_classes = 'bg-red-100 text-red-800' %}
+            {% endif %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ score_classes }}">
+                Score: {{ '%.1f'|format(score) }}
+            </span>
+
+            <!-- Status badge -->
+            {% set status_val = lead.status.value if lead.status.value is defined else lead.status %}
+            {% set status_colors = {
+                'PENDING': 'bg-blue-100 text-blue-800',
+                'APPROVED': 'bg-green-100 text-green-800',
+                'REJECTED': 'bg-gray-100 text-gray-500',
+                'POSTED': 'bg-purple-100 text-purple-800'
+            } %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ status_colors.get(status_val, 'bg-gray-100 text-gray-500') }}">
+                {{ status_val }}
+            </span>
+
+            <!-- Author + link -->
+            <span class="text-xs text-gray-400 ml-auto">
+                by u/{{ lead.author }}
+                · <a href="{{ lead.source_url }}" target="_blank" rel="noopener"
+                     class="text-blue-500 hover:underline">view on Reddit ↗</a>
+            </span>
+        </div>
+
+        <!-- Original content (collapsible) -->
+        <details class="mb-4 group">
+            <summary class="text-sm font-medium text-gray-700 cursor-pointer hover:text-gray-900 select-none">
+                Original Post
+                <span class="text-xs text-gray-400 ml-1">(click to expand)</span>
+            </summary>
+            <div class="mt-2 p-3 bg-gray-50 rounded-md text-sm text-gray-700 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto">{{ lead.content }}</div>
+        </details>
+
+        <!-- AI Draft (editable) -->
+        {% set status_val = lead.status.value if lead.status.value is defined else lead.status %}
+        {% if lead.ai_draft %}
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">AI Draft Response</label>
+            <textarea
+                id="draft-{{ lead.reddit_id }}"
+                name="draft"
+                rows="4"
+                class="w-full rounded-md border-gray-300 border shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm p-3
+                       {% if status_val == 'POSTED' %}bg-gray-50 text-gray-500{% endif %}"
+                {% if status_val == 'POSTED' %}readonly{% endif %}
+            >{{ lead.ai_draft }}</textarea>
+        </div>
+        {% else %}
+        <div class="mb-4 p-3 bg-gray-50 rounded-md text-sm text-gray-400 italic">
+            No AI draft yet — run <code class="bg-gray-100 px-1 rounded">python engine.py --analyze</code>
+        </div>
+        {% endif %}
+
+        <!-- Action buttons -->
+        {% if status_val not in ['POSTED', 'REJECTED'] %}
+        <div class="flex flex-wrap gap-2">
+            {% if lead.ai_draft %}
+            <!-- Save Draft -->
+            <button
+                hx-post="/leads/{{ lead.reddit_id }}/save"
+                hx-include="#draft-{{ lead.reddit_id }}"
+                hx-target="#lead-{{ lead.reddit_id }}"
+                hx-swap="outerHTML"
+                class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium
+                       bg-white border border-gray-300 text-gray-700
+                       hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                💾 Save Draft
+            </button>
+
+            <!-- Approve & Post -->
+            <button
+                hx-post="/leads/{{ lead.reddit_id }}/post"
+                hx-include="#draft-{{ lead.reddit_id }}"
+                hx-target="#lead-{{ lead.reddit_id }}"
+                hx-swap="outerHTML"
+                hx-confirm="Post this reply to Reddit? This cannot be undone."
+                class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium
+                       bg-green-600 text-white
+                       hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                🚀 Approve &amp; Post
+            </button>
+            {% endif %}
+
+            <!-- Reject -->
+            <button
+                hx-post="/leads/{{ lead.reddit_id }}/reject"
+                hx-target="#lead-{{ lead.reddit_id }}"
+                hx-swap="outerHTML swap:0.2s"
+                hx-confirm="Reject this lead?"
+                class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium
+                       bg-white border border-red-300 text-red-600
+                       hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500">
+                ✕ Reject
+            </button>
+        </div>
+        {% elif status_val == 'POSTED' %}
+        <div class="text-sm text-purple-600 font-medium">✅ Posted to Reddit</div>
+        {% endif %}
+    </div>
+</div>

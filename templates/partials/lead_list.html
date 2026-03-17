@@ -1,0 +1,20 @@
+<!-- partials/lead_list.html — the full lead list, swapped in by HTMX filter actions -->
+<div id="lead-list" class="space-y-4">
+    {% if leads %}
+        {% for lead in leads %}
+            {% include "partials/lead_card.html" %}
+        {% endfor %}
+    {% else %}
+        <div class="text-center py-16">
+            <div class="text-4xl mb-4">📭</div>
+            <h3 class="text-lg font-medium text-gray-900 mb-1">No leads found</h3>
+            <p class="text-gray-500 text-sm">
+                {% if active_filter %}
+                    No {{ active_filter|lower }} leads. Try a different filter or run the engine.
+                {% else %}
+                    Run <code class="bg-gray-100 px-1.5 py-0.5 rounded text-xs">python engine.py</code> to scan Reddit for leads.
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+</div>
